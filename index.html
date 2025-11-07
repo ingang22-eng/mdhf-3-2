@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>생태계평형 50제 테스트</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+        }
+        /* 커스텀 스크롤바 (선택 사항) */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        /* 결과 화면 스타일 */
+        .result-item {
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            border-width: 1px;
+        }
+        .correct {
+            background-color: #f0fdf4;
+            border-color: #22c55e;
+        }
+        .incorrect {
+            background-color: #fef2f2;
+            border-color: #ef4444;
+        }
+        .explanation {
+            margin-top: 0.75rem;
+            padding-left: 1rem;
+            border-left: 3px solid #cbd5e1;
+            font-size: 0.9rem;
+            color: #334155;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center py-12 px-4">
+
+    <!-- 시작 화면 -->
+    <div id="start-screen" class="max-w-lg w-full bg-white p-8 shadow-2xl rounded-lg text-center">
+        <h1 class="text-3xl font-bold text-blue-700 mb-4">생태계평형 50제</h1>
+        <p class="text-gray-600 mb-6">개념을 완벽히 정복했는지 확인해 보세요.<br>이름을 입력하고 테스트를 시작하세요!</p>
+        
+        <div class="mb-4">
+            <label for="user-name" class="block text-left text-sm font-medium text-gray-700 mb-1">이름</label>
+            <input type="text" id="user-name" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" placeholder="이름을 입력하세요">
+        </div>
+
+        <button id="start-btn" class="w-full bg-blue-600 text-white py-3 px-6 rounded-lg font-semibold text-lg hover:bg-blue-700 transition duration-300 shadow-md">
+            문제 풀기 시작
+        </button>
+        <p id="start-error" class="text-red-500 text-sm mt-2 hidden">이름을 입력해야 시작할 수 있습니다.</p>
+    </div>
+
+    <!-- 퀴즈 화면 -->
+    <div id="quiz-screen" class="hidden max-w-4xl w-full bg-white p-8 md:p-12 shadow-2xl rounded-lg">
+        <h1 class="text-3xl font-bold text-blue-700 mb-8 border-b pb-4">생태계평형 50제</h1>
+        <form id="quiz-form">
+            <!-- O/X 문제 섹션 -->
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6">O/X 문제 (25문제)</h2>
+            <div id="ox-questions" class="space-y-6">
+                <!-- JS로 문제 생성 -->
+            </div>
+
+            <!-- 빈칸 채우기 문제 섹션 -->
+            <h2 class="text-2xl font-semibold text-gray-800 mt-12 mb-6">빈칸 채우기 문제 (25문제)</h2>
+            <p class="text-sm text-gray-500 mb-6">※ 빈칸 답안은 띄어쓰기를 무시하고 채점합니다.</p>
+            <div id="fill-questions" class="space-y-6">
+                <!-- JS로 문제 생성 -->
+            </div>
+
+            <button type="submit" id="submit-btn" class="w-full mt-12 bg-green-600 text-white py-3 px-6 rounded-lg font-semibold text-lg hover:bg-green-700 transition duration-300 shadow-md">
+                정답 제출하기
+            </button>
+        </form>
+    </div>
+
+    <!-- 결과 화면 -->
+    <div id="results-screen" class="hidden max-w-5xl w-full bg-white p-8 md:p-12 shadow-2xl rounded-lg">
+        <h1 class="text-3xl font-bold text-blue-700 mb-4">채점 결과</h1>
+        <h2 id="user-name-display" class="text-2xl font-semibold text-gray-800 mb-6"></h2>
+        <div class="bg-blue-50 border border-blue-200 p-6 rounded-lg mb-8 text-center">
+            <p id="score-summary" class="text-2xl font-bold text-blue-800"></p>
+            <div class="flex justify-center gap-8 mt-4">
+                <p id="correct-count" class="text-xl font-semibold text-green-600"></p>
+                <p id="incorrect-count" class="text-xl font-semibold text-red-600"></p>
+            </div>
+        </div>
+
+        <h3 class="text-2xl font-semibold text-gray-800 mb-6 border-b pb-3">전체 문제 및 해설</h3>
+        <button id="toggle-incorrect-btn" class="mb-6 bg-yellow-500 text-white py-2 px-4 rounded-lg font-semibold hover:bg-yellow-600 transition duration-300">
+            틀린 문제만 보기
+        </button>
+        <div id="results-details">
+            <!-- JS로 결과 생성 -->
+        </div>
+    </div>
+
+    <script>
+        // --- 문제 데이터 ---
+        // 오투 교재(p76-79)를 기반으로 핵심 50문제를 출제합니다.
+        const questionData = [
+            // --- O/X 문제 (25개) ---
+            { type: 'ox', question: '생산자부터 최종 소비자까지 먹고 먹히는 관계를 사슬 모양으로 나타낸 것을 먹이그물이라고 한다.', answer: 'X', explanation: '오투 교재 p76. 사슬 모양은 먹이사슬입니다. 먹이그물은 여러 개의 먹이사슬이 얽힌 것입니다.' },
+            { type: 'ox', question: '생태계에서 에너지는 먹이사슬을 따라 상위 영양단계에서 하위 영양단계로 이동한다.', answer: 'X', explanation: '오투 교재 p76. 에너지는 생산자(하위)에서 소비자(상위)로 이동합니다.' },
+            { type: 'ox', question: '생태계에서 물질은 순환하지만, 에너지는 한 방향으로 흐른다.', answer: 'O', explanation: '오투 교재 p76. 물질(탄소, 질소 등)은 순환하고, 에너지는 태양에서 유입되어 열에너지로 방출됩니다.' },
+            { type: 'ox', question: '상위 영양단계로 갈수록 전달되는 에너지양은 크게 줄어든다.', answer: 'O', explanation: '오투 교재 p76. 각 영양단계에서 생명 활동(호흡 등)으로 에너지 일부가 소모되기 때문입니다.' },
+            { type: 'ox', question: '안정된 생태계에서 개체수피라미드는 항상 상위 영양단계로 갈수록 개체수가 줄어드는 피라미드 형태이다.', answer: 'O', explanation: '오투 교재 p76. 개체수, 생체량, 에너지양 모두 상위로 갈수록 줄어드는 피라미드 형태가 안정된 생태계의 특징입니다.' },
+            { type: 'ox', question: '생태계에서 영양단계가 높을수록 에너지 효율이 커지는 경향이 있다.', answer: 'O', explanation: '오투 교재 p76 (교사용 특별부록). 상위 영양단계로 갈수록 이동하는 에너지의 비율(효율)은 높아지는 경향이 있습니다.' },
+            { type: 'ox', question: '생태계평형은 생물군집의 구성이나 개체수, 물질의 양, 에너지의 흐름이 균형을 이루며 안정된 상태를 유지하는 것이다.', answer: 'O', explanation: '오투 교재 p77. 생태계평형의 정의입니다.' },
+            { type: 'ox', question: '먹이 관계가 단순할수록 생태계평형이 잘 유지된다.', answer: 'X', explanation: '오투 교재 p77. 먹이 관계가 복잡할수록 특정 생물종이 사라져도 대체 먹이가 있어 평형이 잘 유지됩니다.' },
+            { type: 'ox', question: '종다양성이 높을수록 생태계평형이 잘 유지된다.', answer: 'O', explanation: '오투 교재 p77. 종다양성이 높으면 먹이그물이 복잡해져 생태계평형이 잘 유지됩니다.' },
+            { type: 'ox', question: '생태계평형이 깨지면 스스로 회복할 수 있는 능력이 없다.', answer: 'X', explanation: '오투 교재 p78. 안정된 생태계는 환경이 변해 일시적으로 평형이 깨져도 먹이 관계에 의해 다시 평형을 회복할 수 있습니다.' },
+            { type: 'ox', question: '안정된 생태계에서 1차 소비자가 일시적으로 증가하면 생산자는 감소하고 2차 소비자는 증가한다.', answer: 'O', explanation: '오투 교재 p78. 1차 소비자가 생산자를 더 많이 먹고(생산자 감소), 2차 소비자의 먹이가 많아지기(2차 소비자 증가) 때문입니다.' },
+            { type: 'ox', question: '1차 소비자가 증가했다가 다시 감소하면, 2차 소비자도 먹이가 줄어들어 감소하게 된다.', answer: 'O', explanation: '오투 교재 p78. 생태계평형 회복 과정 중 일부입니다.' },
+            { type: 'ox', question: '태풍, 홍수, 가뭄, 산불과 같은 자연재해는 생태계평형을 깨뜨릴 수 있다.', answer: 'O', explanation: '오투 교재 p78. 생물의 서식지를 파괴하고 개체수를 급감시켜 생태계평형을 깨뜨립니다.' },
+            { type: 'ox', question: '인간의 활동은 자연재해와 달리 생태계평형에 영향을 주지 않는다.', answer: 'X', explanation: '오투 교재 p78. 도시화, 벌목, 환경 오염 등 인간의 활동은 생태계평형을 깨뜨리는 주요 원인입니다.' },
+            { type: 'ox', question: '도시화로 인해 건물이 많아지면 주변보다 기온이 높아지는 열섬 현상이 나타날 수 있다.', answer: 'O', explanation: '오투 교재 p78. 인공열과 아스팔트, 콘크리트 등으로 인해 도심의 기온이 높아지는 현상입니다.' },
+            { type: 'ox', question: '숲을 경작지로 개발하면 생물의 서식지가 파괴되어 생물다양성이 감소할 수 있다.', answer: 'O', explanation: '오투 교재 p78. 서식지 파괴는 생태계평형을 깨뜨리는 주된 인간 활동입니다.' },
+            { type: 'ox', question: '생활 하수나 축산 폐수가 하천으로 유입되면 수질 오염을 일으켜 생태계평형을 깨뜨린다.', answer: 'O', explanation: '오투 교재 p78. 유기물이 많아져 플랑크톤이 급증(부영양화)하고 용존 산소량이 감소하여 생물이 살기 어려워집니다.' },
+            { type: 'ox', question: '화석 연료의 과도한 사용은 지구 온난화를 심화시켜 생태계평형을 깨뜨릴 수 있다.', answer: 'O', explanation: '오투 교재 p78. 지구 온난화로 인한 기후 변화는 생물의 서식지를 변화시키고 생물다양성을 감소시킵니다.' },
+            { type: 'ox', question: '카이바브 고원에서 늑대를 사냥한 것은 사슴 개체수를 보호하여 생태계평형을 유지시켰다.', answer: 'X', explanation: '오투 교재 p79. 오히려 사슴이 급증하여 초원이 황폐화되고 결국 사슴 개체수도 급감하는 등 생태계평형이 파괴되었습니다.' },
+            { type: 'ox', question: '생태통로는 단편화된 서식지를 연결하여 생태계 보전에 기여한다.', answer: 'O', explanation: '오투 교재 p79 (그림). 도로 등으로 끊어진 서식지를 이어 야생동물의 이동을 돕습니다.' },
+            { type: 'ox', question: '환경영향평가는 개발 사업이 환경에 미칠 영향을 미리 분석하는 제도로, 생태계 보전 노력의 일환이다.', answer: 'O', explanation: '오투 교재 p79. 개발로 인한 환경 파괴를 최소화하기 위한 제도적 장치입니다.' },
+            { type: 'ox', question: '옥상 정원을 가꾸면 도시의 열섬 현상을 강화시킨다.', answer: 'X', explanation: '오투 교재 p79. 식물이 열을 식혀주므로 열섬 현상을 완화시킬 수 있습니다.' },
+            { type: 'ox', question: '생태계가 한번 파괴되면 회복하는 데 오랜 시간과 많은 노력이 필요하다.', answer: 'O', explanation: '오투 교재 p79. 따라서 생태계를 파괴하기 전에 보전하는 것이 매우 중요합니다.' },
+            { type: 'ox', question: '생태피라미드에서 상위 영양단계로 갈수록 생체량이 증가한다.', answer: 'X', explanation: '오투 교재 p76. 안정된 생태계에서는 생체량(생물 전체의 무게)도 상위로 갈수록 감소합니다.' },
+            { type: 'ox', question: '생태계에서 에너지는 생물과 비생물 환경 사이를 순환한다.', answer: 'X', explanation: '오투 교재 p76. 에너지는 순환하지 않고 한 방향(태양→생산자→소비자→열)으로 흐릅니다. 순환하는 것은 물질입니다.' },
+
+            // --- 빈칸 채우기 문제 (25개) ---
+            { type: 'fill', question: '생산자부터 최종 소비자까지 먹고 먹히는 관계를 사슬 모양으로 나타낸 것을 ( ㉠ )이라고 한다.', answer: '먹이사슬', explanation: '오투 교재 p76. 먹이 관계의 기본 단위입니다.' },
+            { type: 'fill', question: '여러 개의 먹이사슬이 서로 얽혀 그물처럼 복잡하게 나타나는 것을 ( ㉠ )이라고 한다.', answer: '먹이그물', explanation: '오투 교재 p76. 실제 생태계는 대부분 먹이그물 형태입니다.' },
+            { type: 'fill', question: '생태계에서 에너지는 ( ㉠ )의 빛에너지로부터 시작되어 생산자를 거쳐 소비자에게로 전달된다.', answer: '태양', explanation: '오투 교재 p76. 생태계 에너지의 근원입니다.' },
+            { type: 'fill', question: '생태계에서 에너지는 한 방향으로 흐르며, 각 영양단계에서 ( ㉠ ) 에너지 형태로 방출된다.', answer: '열', explanation: '오투 교재 p76. 생명 활동(호흡) 결과 열에너지가 발생하여 방출됩니다.' },
+            { type: 'fill', question: '생태계에서 물질은 생물과 비생물 환경 사이를 ( ㉠ )한다.', answer: '순환', explanation: '오투 교재 p76. 에너지와 달리 물질은 순환합니다.' },
+            { type: 'fill', question: '하위 영양단계부터 상위 영양단계까지 각 영양단계의 에너지양, 개체수, 생체량을 차례로 쌓아 올린 것을 ( ㉠ )라고 한다.', answer: '생태피라미드', explanation: '오투 교재 p76. 안정된 생태계에서는 피라미드 형태를 띱니다.' },
+            { type: 'fill', question: '안정된 생태계에서는 상위 영양단계로 갈수록 에너지양, 개체수, 생체량이 ( ㉠ )한다.', answer: '감소', explanation: '오투 교재 p76. 생태피라미드의 기본 형태입니다.' },
+            { type: 'fill', question: '먹이사슬에서 차지하는 위치를 ( ㉠ )라고 한다.', answer: '영양단계', explanation: '오투 교재 p76. 생산자, 1차 소비자, 2차 소비자 등이 영양단계에 해당합니다.' },
+            { type: 'fill', question: '생태계가 안정된 상태를 유지하는 것을 ( ㉠ )이라고 한다.', answer: '생태계평형', explanation: '오투 교재 p77. 생태계평형의 정의입니다.' },
+            { type: 'fill', question: '먹이 관계가 ( ㉠ )할수록 생태계평형이 잘 유지된다.', answer: '복잡', explanation: '오투 교재 p77. 대체 먹이가 많아 생태계가 안정적이기 때문입니다.' },
+            { type: 'fill', question: '( ㉠ )이 높을수록 먹이그물이 복잡해져 생태계평형이 잘 유지된다.', answer: '종다양성', explanation: '오투 교재 p77. 생물다양성과 생태계평형의 관계입니다.' },
+            { type: 'fill', question: '안정된 생태계에서 1차 소비자가 일시적으로 증가하면 ( ㉠ )는/은 감소한다.', answer: '생산자', explanation: '오투 교재 p78. 1차 소비자의 먹이가 생산자이기 때문입니다.' },
+            { type: 'fill', question: '안정된 생태계에서 1차 소비자가 일시적으로 증가하면 ( ㉠ )는/은 증가한다.', answer: '2차소비자', explanation: '오투 교재 p78. 2차 소비자의 먹이(1차 소비자)가 많아졌기 때문입니다.' },
+            { type: 'fill', question: '1차 소비자가 증가하여 2차 소비자가 증가하면, 다시 1차 소비자는 ( ㉠ )한다.', answer: '감소', explanation: '오투 교재 p78. 포식자(2차 소비자)가 늘어나 1차 소비자가 많이 잡혀 먹히기 때문입니다.' },
+            { type: 'fill', question: '도시화로 인해 도심의 기온이 주변보다 높아지는 현상을 ( ㉠ ) 현상이라고 한다.', answer: '열섬', explanation: '오투 교재 p78. 생태계평형을 깨뜨리는 인간의 활동 중 하나입니다.' },
+            { type: 'fill', question: '도로나 댐 건설 등으로 하나의 서식지가 여러 개로 분리되는 것을 서식지 ( ㉠ )라고 한다.', answer: '단편화', explanation: '오투 교재 p78. (서식지 분리도 정답 가능)' },
+            { type: 'fill', question: '생활 하수 등으로 인해 하천에 플랑크톤이 급격히 증식하여 용존 산소량이 적어지는 현상을 ( ㉠ )라고 한다.', answer: '부영양화', explanation: '오투 교재 p78. (교과서 외 용어지만 핵심 개념임)' },
+            { type: 'fill', question: '화석 연료 사용 증가는 대기 중 ( ㉠ )의 농도를 증가시켜 지구 온난화를 심화시킨다.', answer: '이산화탄소', explanation: '오투 교재 p78. 지구 온난화는 기후를 변화시켜 생태계평형을 깨뜨립니다.' },
+            { type: 'fill', question: '카이바브 고원에서 사슴의 포식자인 ( ㉠ )을/를 사냥하여 생태계평형이 파괴되었다.', answer: '늑대', explanation: '오투 교재 p79. 인간의 간섭이 생태계평형을 파괴한 대표적 사례입니다.' },
+            { type: 'fill', question: '단편화된 서식지를 연결하여 동물이 안전하게 이동할 수 있도록 설치한 통로를 ( ㉠ )라고 한다.', answer: '생태통로', explanation: '오투 교재 p79. 생태계 보전을 위한 노력입니다.' },
+            { type: 'fill', question: '개발 사업을 시작하기 전에 환경에 미칠 영향을 미리 분석하는 제도를 ( ㉠ )라고 한다.', answer: '환경영향평가', explanation: '오투 교재 p79. 생태계 파괴를 최소화하기 위한 제도입니다.' },
+            { type: 'fill', question: '도시의 ( ㉠ )을/를 가꾸면 열섬 현상을 완화하는 데 도움이 된다.', answer: '옥상정원', explanation: '오투 교재 p79. 생태계 보전을 위한 노력입니다.' },
+            { type: 'fill', question: '하위 영양단계의 생물이 가진 에너지의 일부는 ( ㉠ )을/를 통해 열에너지로 방출되고 나머지만 상위 영양단계로 전달된다.', answer: '세포호흡', explanation: '오투 교재 p76. (혹은 생명 활동)' },
+            { type: 'fill', question: '먹이사슬은 보통 ( ㉠ )로부터 시작된다.', answer: '생산자', explanation: '오투 교재 p76. 생태계의 에너지 근원을 제공하는 단계입니다.' },
+            { type: 'fill', question: '포식과 피식 관계에 있는 두 개체군의 개체수는 ( ㉠ )적으로 변동한다.', answer: '주기', explanation: '오투 교재 p77. 스라소니와 눈신토끼의 개체수 변동 그래프에서 볼 수 있습니다.' },
+        ];
+
+
+        // --- 애플리케이션 로직 ---
+        let userName = "";
+        let results = [];
+        let showOnlyIncorrect = false;
+
+        // 시작 버튼 클릭
+        document.getElementById('start-btn').addEventListener('click', () => {
+            userName = document.getElementById('user-name').value.trim();
+            const errorEl = document.getElementById('start-error');
+            
+            if (userName === "") {
+                errorEl.classList.remove('hidden');
+            } else {
+                errorEl.classList.add('hidden');
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('quiz-screen').classList.remove('hidden');
+                loadQuiz();
+            }
+        });
+
+        // 퀴즈 로드
+        function loadQuiz() {
+            const oxContainer = document.getElementById('ox-questions');
+            const fillContainer = document.getElementById('fill-questions');
+            oxContainer.innerHTML = '';
+            fillContainer.innerHTML = '';
+
+            questionData.forEach((q, index) => {
+                const qDiv = document.createElement('div');
+                qDiv.className = 'border-b border-gray-200 pb-6';
+                let qHtml = `<p class="text-lg font-medium text-gray-900 mb-3">${index + 1}. ${q.question}</p>`;
+
+                if (q.type === 'ox') {
+                    qHtml += `
+                        <div class="flex gap-6">
+                            <label class="flex items-center space-x-2">
+                                <input type="radio" name="q_${index}" value="O" class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300">
+                                <span>O</span>
+                            </label>
+                            <label class="flex items-center space-x-2">
+                                <input type="radio" name="q_${index}" value="X" class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300">
+                                <span>X</span>
+                            </label>
+                        </div>
+                    `;
+                    qDiv.innerHTML = qHtml;
+                    oxContainer.appendChild(qDiv);
+                } else if (q.type === 'fill') {
+                    qHtml += `
+                        <input type="text" name="q_${index}" class="w-full md:w-1/2 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" placeholder="정답을 입력하세요">
+                    `;
+                    qDiv.innerHTML = qHtml;
+                    fillContainer.appendChild(qDiv);
+                }
+            });
+        }
+
+        // 폼 제출 (정답 확인)
+        document.getElementById('quiz-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            checkAnswers();
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('results-screen').classList.remove('hidden');
+            window.scrollTo(0, 0);
+        });
+
+        // 답안 채점
+        function checkAnswers() {
+            let correctCount = 0;
+            results = []; // 결과 배열 초기화
+
+            questionData.forEach((q, index) => {
+                const correctAnswer = q.answer;
+                let userAnswerRaw = "";
+                let userAnswerProcessed = "";
+                let isCorrect = false;
+
+                if (q.type === 'ox') {
+                    const checkedRadio = document.querySelector(`input[name="q_${index}"]:checked`);
+                    userAnswerRaw = checkedRadio ? checkedRadio.value : "미입력";
+                    userAnswerProcessed = userAnswerRaw;
+                    isCorrect = (userAnswerProcessed === correctAnswer);
+                } else if (q.type === 'fill') {
+                    const inputField = document.querySelector(`input[name="q_${index}"]`);
+                    userAnswerRaw = inputField.value.trim();
+                    // 띄어쓰기 무시, 소문자로 변환하여 비교
+                    userAnswerProcessed = userAnswerRaw.replace(/\s/g, "").toLowerCase();
+                    
+                    // 정답이 여러 개일 경우 (예: 큰/높은)
+                    const correctAnswers = correctAnswer.split('/').map(ans => ans.replace(/\s/g, "").toLowerCase());
+                    isCorrect = correctAnswers.includes(userAnswerProcessed);
+
+                    if (userAnswerRaw === "") userAnswerRaw = "미입력";
+                }
+
+                if (isCorrect) {
+                    correctCount++;
+                }
+                
+                // 채점 결과를 배열에 저장
+                results.push({
+                    index: index,
+                    question: q.question,
+                    userAnswer: userAnswerRaw,
+                    correctAnswer: q.answer,
+                    isCorrect: isCorrect,
+                    explanation: q.explanation
+                });
+            });
+
+            const incorrectCount = questionData.length - correctCount;
+
+            // 결과 화면 업데이트
+            document.getElementById('user-name-display').textContent = `${userName} 님의 채점 결과`;
+            document.getElementById('score-summary').textContent = `총 ${questionData.length}문제 중 ${correctCount}개 정답!`;
+            document.getElementById('correct-count').textContent = `맞은 개수: ${correctCount}개`;
+            document.getElementById('incorrect-count').textContent = `틀린 개수: ${incorrectCount}개`;
+
+            renderResults(); // 결과 렌더링 함수 호출
+        }
+        
+        // 결과 렌더링
+        function renderResults() {
+            const resultsContainer = document.getElementById('results-details');
+            resultsContainer.innerHTML = '';
+
+            results.forEach(result => {
+                // "틀린 문제만 보기"가 활성화되었고, 문제가 정답이라면 건너뜀
+                if (showOnlyIncorrect && result.isCorrect) {
+                    return;
+                }
+
+                const resultDiv = document.createElement('div');
+                resultDiv.className = `result-item ${result.isCorrect ? 'correct' : 'incorrect'}`;
+
+                const icon = result.isCorrect 
+                    ? `<span class="text-green-600 font-bold">✔ 정답</span>` 
+                    : `<span class="text-red-600 font-bold">✘ 오답</span>`;
+
+                resultDiv.innerHTML = `
+                    <p class="text-lg font-medium text-gray-900 mb-3">${result.index + 1}. ${result.question}</p>
+                    <div class="space-y-1 text-sm">
+                        <p><strong>제출 답안:</strong> ${result.userAnswer}</p>
+                        <p><strong>정답:</strong> ${result.correctAnswer}</p>
+                    </div>
+                    ${icon}
+                    <div class="explanation">
+                        <strong>[강사 해설]</strong> ${result.explanation}
+                    </div>
+                `;
+                resultsContainer.appendChild(resultDiv);
+            });
+        }
+
+        // 틀린 문제만 보기 토글
+        document.getElementById('toggle-incorrect-btn').addEventListener('click', () => {
+            showOnlyIncorrect = !showOnlyIncorrect;
+            const btn = document.getElementById('toggle-incorrect-btn');
+            if (showOnlyIncorrect) {
+                btn.textContent = '전체 문제 보기';
+                btn.classList.remove('bg-yellow-500', 'hover:bg-yellow-600');
+                btn.classList.add('bg-blue-500', 'hover:bg-blue-600');
+            } else {
+                btn.textContent = '틀린 문제만 보기';
+                btn.classList.remove('bg-blue-500', 'hover:bg-blue-600');
+                btn.classList.add('bg-yellow-500', 'hover:bg-yellow-600');
+            }
+            renderResults(); // 토글 시 결과 다시 렌더링
+        });
+
+    </script>
+</body>
+</html>
